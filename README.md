@@ -1,5 +1,9 @@
 # Norka Terminal
 
+> [!CAUTION]
+> Don't run unless you're ready for unsafe code.
+> No, no unsafe {} blocks are used, but the code itself might be unsafe to use because of experiments. If you want to expect some safety, you might want to wait until v1.0.0 build and the official release.
+
 This terminal is designed for professional users who know how to program in Rust. I am developing it for my own personal use and needs.
 
 What makes it special? It scales well to suit your specific tasks, and in the future, it will be capable of handling multiple tasks simultaneously. Currently, for instance, it can look up weather information based on your request—pulling data from sources that either do or do not require authentication.

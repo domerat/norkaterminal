@@ -125,6 +125,11 @@ impl WeatherModule for FreeWeatherAPI {
                 tracing::error!("Error occurred during fetching WeatherAPI data: {}", err);
                 DomainException::ModuleError("Cannot fetch WeatherAPI data".to_string())
             })?
+            .error_for_status()
+            .map_err(|err| {
+                tracing::error!("WeatherAPI returned an unsuccessful response: {}", err);
+                DomainException::ModuleError("WeatherAPI returned an unsuccessful response".to_string())
+            })?
             .json::<ServerResponse>()
             .await
             .map_err(|err| {

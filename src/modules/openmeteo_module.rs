@@ -157,6 +157,11 @@ async fn get_latitude(name: &str) -> Result<Vec<LatitudeAndLongtude>, DomainExce
             tracing::error!("Cannot connect to the Open-Meteo API: {}", err);
             DomainException::ModuleError("Cannot connect to the Open-Meteo API.".to_string())
         })?
+        .error_for_status()
+        .map_err(|err| {
+            tracing::error!("Open-Meteo geocoding returned an unsuccessful response: {}", err);
+            DomainException::ModuleError("Open-Meteo geocoding returned an unsuccessful response".to_string())
+        })?
         .json::<CurrentGeodataResponse>()
         .await
         .map_err(|err| {
@@ -196,6 +201,11 @@ impl WeatherModule for OpenMeteoModule {
                     .map_err(|err| {
                         tracing::error!("Cannot fetch the weather from the Open Meteo API: {}", err);
                         DomainException::ModuleError("Cannot fetch the weather from the Open Meteo API!".to_string())
+                    })?
+                    .error_for_status()
+                    .map_err(|err| {
+                        tracing::error!("Open-Meteo returned an unsuccessful response: {}", err);
+                        DomainException::ModuleError("Open-Meteo returned an unsuccessful response".to_string())
                     })?
                     .json::<CurrentWeatherAPIResponse>()
                     .await

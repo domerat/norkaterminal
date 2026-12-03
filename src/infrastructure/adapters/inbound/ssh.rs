@@ -123,7 +123,11 @@ impl server::Handler for ClientSession {
 
                         match self.core.command(AppCommandRequest::new(query_.clone())).await {
                             Ok(res) => {
-                                let mut pretty_json = serde_json::to_string_pretty(&res.result).unwrap();
+                                let mut pretty_json = serde_json::to_string_pretty(&res.result)
+                                    .map_err(|err| {
+                                        tracing::error!("Cannot format command response as JSON: {}", err);
+                                        russh::Error::Disconnect
+                                    })?;
                                 pretty_json = pretty_json.replace('\n', "\r\n");
                                 
                                 let echo = CryptoVec::from_slice(&pretty_json.into_bytes());

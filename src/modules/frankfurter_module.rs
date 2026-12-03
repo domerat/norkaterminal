@@ -44,6 +44,11 @@ impl FXModule for FrankfurterModule {
                 tracing::error!("Error occurred during fetching rate for remote pair: {} => {}: {}", request.currency_a, request.currency_b, err);
                 DomainException::ModuleError("Cannot fetch remote rate for pair".to_string())
             })?
+            .error_for_status()
+            .map_err(|err| {
+                tracing::error!("Frankfurter returned an unsuccessful response: {}", err);
+                DomainException::ModuleError("Frankfurter returned an unsuccessful response".to_string())
+            })?
             .json::<CurrencyRate>()
             .await
             .map_err(|err| {

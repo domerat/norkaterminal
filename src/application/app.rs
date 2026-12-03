@@ -51,13 +51,24 @@ impl InboundPort for Core {
             CommandTypes::FX => {
                 let currency_a = result.args.first().cloned().unwrap_or_else(|| "USD".to_string());
                 let currency_b = result.args.get(1).cloned().unwrap_or_else(|| "CHF".to_string());
-                let amount = result.args.get(2).cloned().unwrap_or_else(|| "1".to_string()).parse::<f64>().unwrap_or(1.0);
+                let amount = result.args.get(2).cloned().unwrap_or_else(|| "1".to_string())
+                    .parse::<f64>()
+                    .map_err(|err| {
+                        tracing::error!("Invalid currency amount: {}", err);
+                        DomainException::ProcessingError("Currency amount must be a number".to_string())
+                    })?;
 
                 let mut responses = crate::application::helpers::fetch_currency_rate_from_modules(&self.fx_modules, &currency_a, &currency_b).await?;
 
-                responses.iter_mut().for_each(|v| {
-                    v["total"] = serde_json::Value::from(v["rate"].as_f64().unwrap() * amount);
-                });
+                for response in &mut responses {
+                    let rate = response
+                        .get("rate")
+                        .and_then(serde_json::Value::as_f64)
+                        .ok_or_else(|| DomainException::ProcessingError(
+                            "Currency module returned a response without a numeric rate".to_string(),
+                        ))?;
+                    response["total"] = serde_json::Value::from(rate * amount);
+                }
 
                 Ok(AppCommandResponse::new(responses))
             },
@@ -68,9 +79,9 @@ impl InboundPort for Core {
         }
     }
 
-    // WHY THERE'S NO AUTHENTICATION MANAGER?
-    // NOT BECAUSE I'M LAZY, BUT BECAUSE I DON'T WANT TO WASTE MY TIME ON THIS NOW, I CAN FIX IT LATER.
-    // AND YEAH, I KNOW ABOUT THIS BECAUSE THIS FILE IS OPEN 24/7 IN THE NVIM.
+    // TODO: WHY THERE'S NO AUTHENTICATION MANAGER?
+    // TODO: NOT BECAUSE I'M LAZY, BUT BECAUSE I DON'T WANT TO WASTE MY TIME ON THIS NOW, I CAN FIX IT LATER.
+    // TODO: AND YEAH, I KNOW ABOUT THIS BECAUSE THIS FILE IS OPEN 24/7 IN THE NVIM.
     async fn register(&self, user_request: crate::application::dto::AppCreateNewUserRequest) -> 
        Result<crate::application::dto::AppCreateNewUserResponse, DomainException> 
     {
@@ -113,7 +124,10 @@ impl InboundPort for Core {
             })?;
 
         let argon2_engine = argon2::Argon2::default();
-        let password_hash = password_hash::phc::PasswordHash::new(&user.password).expect("Database is probably corrupted.");
+        let password_hash = password_hash::phc::PasswordHash::new(&user.password).map_err(|err| {
+            tracing::error!("Stored password hash is invalid: {}", err);
+            DomainException::AuthenticationFailure
+        })?;
         
         match argon2_engine.verify_password(&auth_request.password.into_bytes(), &password_hash) {
             Ok(_) => {

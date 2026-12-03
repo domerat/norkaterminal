@@ -28,8 +28,7 @@ pub async fn bootstrap() -> Result<Application, Box<dyn std::error::Error>> {
     let database_url = std::env::var("DATABASE_URL")
         .unwrap_or_else(|_| "sqlite::memory:".to_string());
 
-    let freeweatherapi_token = std::env::var("FREEWEATHERAPI_TOKEN")
-        .expect("FreeWeatherAPI requires a token.");
+    let freeweatherapi_token = std::env::var("FREEWEATHERAPI_TOKEN")?;
 
     let listening_url_ssh = std::env::var("SSH_LISTENING_ADDRESS")
         .unwrap_or_else(|_| "127.0.0.1:2222".to_string());

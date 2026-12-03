@@ -24,9 +24,11 @@ pub async fn fetch_weather_from_modules(
     while let Some(res) = results.next().await {
         match res {
             Ok(data) => {
-                if let Ok(json_data) = serde_json::to_value(data) {
-                    responses.push(json_data);
-                }
+                let json_data = serde_json::to_value(data).map_err(|err| {
+                    tracing::error!("Cannot serialize weather module response: {}", err);
+                    DomainException::ModuleError("Cannot serialize weather module response".to_string())
+                })?;
+                responses.push(json_data);
             }
             Err(err) => {
                 tracing::error!("{}", err);
@@ -62,9 +64,11 @@ pub async fn fetch_currency_rate_from_modules(
     while let Some(res) = results.next().await {
         match res {
             Ok(data) => {
-                if let Ok(json_data) = serde_json::to_value(data) {
-                    responses.push(json_data);
-                }
+                let json_data = serde_json::to_value(data).map_err(|err| {
+                    tracing::error!("Cannot serialize currency module response: {}", err);
+                    DomainException::ModuleError("Cannot serialize currency module response".to_string())
+                })?;
+                responses.push(json_data);
             }
             Err(err) => {
                 tracing::error!("{}", err);
